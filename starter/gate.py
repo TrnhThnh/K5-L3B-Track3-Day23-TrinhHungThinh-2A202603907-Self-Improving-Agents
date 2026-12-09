@@ -40,6 +40,9 @@ def check_integrity(base: list[dict], cand: list[dict], lock: dict) -> None:
                       for i, tid in enumerate(sorted(tasks))}
             for row in rows:
                 TraceRow.from_dict(row)
+                if (not isinstance(row["run_id"], str) or not row["run_id"]
+                        or type(row["pair_order"]) is not int):
+                    raise ValueError("Invalid run_id or pair_order")
                 task = tasks[row["task_id"]]
                 expected = {"split": "val", "version": version, "config_hash": lock[config],
                             "task_hash": task["sha256"], "family": task["family"], "protected": task["protected"],

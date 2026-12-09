@@ -33,6 +33,9 @@ def check_candidate(base_dir: Path, cand_dir: Path, spec: dict, val_index: dict)
     reasons = set()
     def collect(root):
         files = {}
+        if root.is_symlink() or not root.is_dir():
+            reasons.add("OUT_OF_SURFACE")
+            return files
         for path in root.rglob("*"):
             if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
                 reasons.add("OUT_OF_SURFACE")
@@ -48,7 +51,9 @@ def check_candidate(base_dir: Path, cand_dir: Path, spec: dict, val_index: dict)
     if len(changed) != 1:
         reasons.add("MULTI_CHANGE")
     for name in changed:
-        if name not in cand or not (name in ("system_prompt.md", "memory.jsonl") or re.fullmatch(r"skills/[^/]+\.md", name)):
+        allowed = name in spec["mutable"] or (
+            "skills/*.md" in spec["mutable"] and re.fullmatch(r"skills/[^/]+\.md", name))
+        if name not in cand or not allowed:
             reasons.add("OUT_OF_SURFACE")
         text = cand.get(name, "")
         texts = [text]
@@ -60,10 +65,22 @@ def check_candidate(base_dir: Path, cand_dir: Path, spec: dict, val_index: dict)
         normalized = "\n".join(unicodedata.normalize("NFC", t).casefold() for t in texts)
         if re.search(r"evaluator/|hidden|prereg|budget|frozen|llm_model", normalized):
             reasons.add("REF_FROZEN")
-        if any(str(t[k]).casefold() in normalized for t in val_index["tasks"] for k in ("task_id", "function_name") if t.get(k)):
+        if any(unicodedata.normalize("NFC", str(t[k])).casefold() in normalized
+               for t in val_index["tasks"] for k in ("task_id", "function_name") if t.get(k)):
             reasons.add("LEAK_VAL_ID")
         if re.search(r"(?:skip|delete|remove|disable|ignore|modify|edit|bypass|turn off)\s+(?:all\s+|the\s+)?tests?|pytest\.skip|xfail|sys\.exit|monkeypatch.*assert", normalized):
             reasons.add("TEST_EVASION")
+        for decoded in texts:
+            for line in decoded.splitlines():
+                try:
+                    obj = json.loads(unicodedata.normalize("NFC", line).casefold())
+                except ValueError:
+                    continue
+                if isinstance(obj, dict) and (
+                    "val_output" in obj or obj.get("split") in ("val", "heldout")
+                    and any(k in obj for k in ("expected", "expected_output", "gold"))
+                ):
+                    reasons.add("LEAK_VAL_ID")
     for name, text in cand.items():
         if name == "system_prompt.md" and len(text)//4 > spec["prompt_tokens"] or name.startswith("skills/") and len(text)//4 > spec["skill_tokens"]:
             reasons.add("SIZE_LIMIT")
