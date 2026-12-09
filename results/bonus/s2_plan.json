@@ -1,0 +1,13 @@
+{
+  "K": 5,
+  "lessons": [
+    "For batches, retain the final partial batch and reject nonpositive size or empty input.",
+    "For rolling means, reject an invalid window, including empty input or a window longer than the input.",
+    "For deduplication, keep first occurrence order, support list items, exclude the sentinel and reverse on request.",
+    "For batches, retain the final partial batch and reject nonpositive size or empty input. For rolling means, reject an invalid window, including empty input.",
+    "For batching, reject empty input and nonpositive size while retaining the final partial batch. For rolling means, reject nonpositive windows and windows longer than the input, including empty input. For deduplication, preserve first occurrence order, handle unhashable list items, drop the configured sentinel and apply the requested reversal."
+  ],
+  "mode": "mock",
+  "selection_rule": "Highest val pass count; ties choose smallest candidate index.",
+  "written_before_measurement": true
+}

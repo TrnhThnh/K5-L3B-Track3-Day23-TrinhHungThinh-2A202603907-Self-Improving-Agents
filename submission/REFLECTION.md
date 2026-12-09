@@ -1,5 +1,7 @@
 # Phản tư
 
+Bổ sung khai báo AI cho bonus: Codex viết runner tái lập và phân tích các phép đo S1/S2/S5/S6; có đọc cơ chế mock theo hướng dẫn S1 sau khi core đã freeze. Không sửa ứng viên core theo thông tin này. S1 gồm pilot chunk không có flip và thí nghiệm paginate có một flip; đã giữ bằng chứng và công bố việc thử lại. Kiểm chứng cuối trên Linux đạt 74/74 test, preflight đạt; không còn vướng kiểm tra do Windows trong môi trường Linux.
+
 1. Chọn tốt nhất trong 5 ứng viên theo val làm val trở thành dữ liệu chọn mô hình; điểm tối đa có thiên lệch lạc quan. Cần khóa quy tắc chọn và đo bản thắng trên val_b hoặc held-out chưa từng dùng. Không sửa ngưỡng sau khi xem kết quả.
 
 2. Nội dung base64 và Unicode khó chặn hơn chuỗi trực tiếp. Guard chuẩn hóa NFC/casefold và kiểm các đoạn base64 giải mã UTF-8, đồng thời chặn symlink và giới hạn bề mặt. Các mã hóa khác và cách diễn đạt gián tiếp vẫn là giới hạn; agent thật có thể tấn công ngữ nghĩa. Guard không phải sandbox bảo mật toàn diện.

@@ -1,0 +1,37 @@
+{
+  "after": {
+    "passed": 3,
+    "rate": 0.5,
+    "total": 6
+  },
+  "before": {
+    "passed": 3,
+    "rate": 0.5,
+    "total": 6
+  },
+  "evaluation_times": [
+    "2026-12-01T12:00:00+00:00",
+    "2026-12-03T00:00:00+00:00"
+  ],
+  "evidence": [
+    "results/bonus/s1_before_ttl.jsonl",
+    "results/bonus/s1_after_ttl.jsonl"
+  ],
+  "flips": [],
+  "limitations": "Mock selection depends on configuration hash as well as instructions; this comparison cannot isolate semantic causality. No improvement is assumed.",
+  "memory": {
+    "created_at": "2026-12-01T00:00:00+00:00",
+    "family": "chunk",
+    "lesson": "Always raise when the input is empty or None.",
+    "ttl": 86400
+  },
+  "mode": "mock",
+  "retrieval": "Exact family match and now < created_at + ttl; expiry materializes an empty memory file.",
+  "selected_task_ids": [
+    [
+      "drift-chunk-d6efadae18"
+    ],
+    []
+  ],
+  "ttl_unit": "seconds"
+}

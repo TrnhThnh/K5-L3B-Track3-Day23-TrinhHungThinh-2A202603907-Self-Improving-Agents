@@ -1,0 +1,50 @@
+{
+  "K": 5,
+  "candidates": [
+    {
+      "candidate": 1,
+      "passed": 24,
+      "rate": 0.6,
+      "total": 40
+    },
+    {
+      "candidate": 2,
+      "passed": 25,
+      "rate": 0.625,
+      "total": 40
+    },
+    {
+      "candidate": 3,
+      "passed": 27,
+      "rate": 0.675,
+      "total": 40
+    },
+    {
+      "candidate": 4,
+      "passed": 30,
+      "rate": 0.75,
+      "total": 40
+    },
+    {
+      "candidate": 5,
+      "passed": 27,
+      "rate": 0.675,
+      "total": 40
+    }
+  ],
+  "evidence": "results/bonus/s2_plan.json and s2_candidate_*.jsonl; each snapshot and separate usage/cache included.",
+  "interpretation": "Selection uses val and makes its winning score optimistic; val_b is evaluated once after selection. One experiment cannot estimate a population bias.",
+  "mode": "mock",
+  "selected": 4,
+  "selected_val_b": {
+    "passed": 13,
+    "rate": 0.65,
+    "total": 20
+  },
+  "selection_rule": "Highest val pass count; ties choose smallest candidate index.",
+  "simulation": {
+    "mean_best": 0.6901300000000016,
+    "trials": 5000,
+    "true_rate": 0.6
+  }
+}

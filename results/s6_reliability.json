@@ -1,0 +1,53 @@
+{
+  "alerted_weeks": [
+    3,
+    4
+  ],
+  "candidate": 4,
+  "drift_series": [
+    {
+      "alert": false,
+      "rate": 0.94,
+      "week": 1
+    },
+    {
+      "alert": false,
+      "rate": 0.91,
+      "week": 2
+    },
+    {
+      "alert": true,
+      "rate": 0.84,
+      "week": 3
+    },
+    {
+      "alert": true,
+      "rate": 0.79,
+      "week": 4
+    }
+  ],
+  "first_run_evidence": "results/bonus/s2_candidate_4.jsonl",
+  "fresh_cache_per_repeat": true,
+  "independent_workspaces": true,
+  "limitation": "Mock is deterministic: identical pass@3 and pass^3 are expected, not evidence of live-model reliability. Weekly series is illustrative, not production telemetry.",
+  "mode": "mock",
+  "pass_all_k": 0.75,
+  "pass_at_k": 0.75,
+  "runs": [
+    {
+      "passed": 30,
+      "rate": 0.75,
+      "total": 40
+    },
+    {
+      "passed": 30,
+      "rate": 0.75,
+      "total": 40
+    },
+    {
+      "passed": 30,
+      "rate": 0.75,
+      "total": 40
+    }
+  ]
+}
