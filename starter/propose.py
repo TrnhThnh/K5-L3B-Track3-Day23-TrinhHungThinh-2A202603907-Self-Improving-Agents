@@ -19,7 +19,18 @@ def build_reflection_prompt(clusters: list[dict], config_dir: Path, max_cards: i
 
     Xem docs/GUIDE.md § CP3, docs/CONTRACTS.md § Proposer.
     """
-    raise NotImplementedError("TODO T3: build_reflection_prompt")
+    import json
+    if any(c.get("split") != "dev" or any(e.get("split") != "dev" for e in c.get("evidence", [])) for c in clusters):
+        raise ValueError("Ch? d?ng b?ng ch?ng dev")
+    cards = [{"key": c["key"], "count": len(c["task_ids"]),
+              "events": [{k: e["event"][k] for k in ("suite", "passed", "attempt", "failed_tags") if k in e["event"]}
+                         for e in c.get("evidence", [])]} for c in clusters[:max(0, min(3, max_cards))]]
+    config = {p.relative_to(config_dir).as_posix(): p.read_text(encoding="utf-8")
+              for p in sorted(config_dir.rglob("*")) if p.is_file() and
+              (p.relative_to(config_dir).as_posix() in ("system_prompt.md", "memory.jsonl") or
+               p.parent == config_dir / "skills" and p.suffix == ".md")}
+    return [{"role": "system", "content": "Propose one configuration improvement based only on dev evidence. Return a Proposal JSON object."},
+            {"role": "user", "content": json.dumps(dict(split="dev", cards=cards, config=config), ensure_ascii=False)}]
 
 
 def make_candidate(proposal: Proposal, base_dir: Path, out_dir: Path) -> Path:
@@ -36,4 +47,23 @@ def make_candidate(proposal: Proposal, base_dir: Path, out_dir: Path) -> Path:
 
     Xem docs/GUIDE.md § CP3, docs/CONTRACTS.md § Proposer.
     """
-    raise NotImplementedError("TODO T3: make_candidate")
+    import json
+    import shutil
+    from dataclasses import asdict
+    proposal = parse_proposal(json.dumps(asdict(proposal)))
+    if out_dir.exists():
+        raise ValueError("?ng vi?n ?? t?n t?i")
+    target = base_dir / proposal.target_file
+    if proposal.change_type == "add_skill" and target.exists():
+        raise ValueError("Skill ?? t?n t?i")
+    before = target.read_text(encoding="utf-8") if target.exists() else ""
+    after = ((before + ("" if not before or before.endswith("\n") else "\n") + proposal.content.strip() + "\n")
+             if proposal.change_type == "add_memory" else proposal.content)
+    if before == after:
+        raise ValueError("Thay ??i r?ng")
+    shutil.copytree(base_dir, out_dir)
+    dest = out_dir / proposal.target_file
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(after, encoding="utf-8", newline="\n")
+    write_candidate_record(out_dir, proposal, before, after)
+    return out_dir

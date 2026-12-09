@@ -1,0 +1,12 @@
+{
+  "evidence_task_ids": [
+    "dev-chunk-50ce085b3a",
+    "dev-chunk-5a0b7d48d0",
+    "dev-chunk-f227677edf"
+  ],
+  "hypothesis": "The chunk implementation misses required input rejection, while dev traces also expose window and ordering boundary errors.",
+  "lesson": "For batching, reject empty input and nonpositive size while retaining the final partial batch. For rolling means, reject nonpositive windows and windows longer than the input, including empty input. For deduplication, preserve first occurrence order, handle unhashable list items, drop the configured sentinel and apply the requested reversal.",
+  "predicted_delta_pp": 15,
+  "predicted_token_change_pct": 10,
+  "target_cluster": "chunk:edge_empty"
+}
