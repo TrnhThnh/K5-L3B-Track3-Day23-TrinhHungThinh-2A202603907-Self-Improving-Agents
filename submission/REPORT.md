@@ -1,5 +1,7 @@
 # Báo cáo quyết định
 
+Kiểm chứng cuối: bộ tự chấm công khai đạt 85/85 điểm D, `rule_violations=[]`; 31 test checkpoint đều qua. Replay trong bản sao riêng khớp 80/80 kết quả val (passed, critical, failed_tags), dùng 0 token, không ghi đè bằng chứng core. `submit-check` báo SẴN SÀNG NỘP. Đây không phải điểm chính thức: 15 điểm J và ca chấm ẩn do giảng viên quyết định. Trên Windows, full suite ban đầu qua 72/74; lỗi checksum tái sinh và E2E liên quan môi trường chưa được giải quyết bằng Linux vì WSL chỉ có Python 3.14 và tải Python tương thích bị lỗi mạng. Giữ nguyên công cụ frozen và ghi nhận giới hạn này, không khai preflight đạt.
+
 ## Điều kiện đo
 
 | Mục | Ghi nhận |
