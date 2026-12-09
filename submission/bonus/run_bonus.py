@@ -83,15 +83,15 @@ def ttl_job(family='paginate'):
         for task in sorted((root / 'tasks/drift').iterdir()):
             if not task.is_dir():
                 continue
-            family = read_json(task / 'meta.json')['family']
-            config = root / 'configs' / phase / family
+            task_family = read_json(task / 'meta.json')['family']
+            config = root / 'configs' / phase / task_family
             if not config.exists():
                 shutil.copytree(root / 'versions/v0', config)
                 prompt = (config / 'system_prompt.md').read_text(encoding='utf-8')
                 (config / 'system_prompt.md').write_text(
                     prompt + 'For batches, keep the final partial batch and reject invalid size.\n',
                     encoding='utf-8', newline='\n')
-                active = memory['family'] == family and now < created + timedelta(seconds=memory['ttl'])
+                active = memory['family'] == task_family and now < created + timedelta(seconds=memory['ttl'])
                 write_jsonl(config / 'memory.jsonl', [memory] if active else [])
             if (config / 'memory.jsonl').read_text(encoding='utf-8').strip():
                 selected.append(read_json(task / 'meta.json')['task_id'])
