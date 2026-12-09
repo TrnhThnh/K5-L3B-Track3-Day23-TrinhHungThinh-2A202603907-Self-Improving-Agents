@@ -21,7 +21,7 @@ def build_reflection_prompt(clusters: list[dict], config_dir: Path, max_cards: i
     """
     import json
     if any(c.get("split") != "dev" or any(e.get("split") != "dev" for e in c.get("evidence", [])) for c in clusters):
-        raise ValueError("Ch? d?ng b?ng ch?ng dev")
+        raise ValueError("Only dev evidence is accepted")
     cards = [{"key": c["key"], "count": len(c["task_ids"]),
               "events": [{k: e["event"][k] for k in ("suite", "passed", "attempt", "failed_tags") if k in e["event"]}
                          for e in c.get("evidence", [])]} for c in clusters[:max(0, min(3, max_cards))]]
@@ -52,15 +52,15 @@ def make_candidate(proposal: Proposal, base_dir: Path, out_dir: Path) -> Path:
     from dataclasses import asdict
     proposal = parse_proposal(json.dumps(asdict(proposal)))
     if out_dir.exists():
-        raise ValueError("?ng vi?n ?? t?n t?i")
+        raise ValueError("Candidate already exists")
     target = base_dir / proposal.target_file
     if proposal.change_type == "add_skill" and target.exists():
-        raise ValueError("Skill ?? t?n t?i")
+        raise ValueError("Skill already exists")
     before = target.read_text(encoding="utf-8") if target.exists() else ""
     after = ((before + ("" if not before or before.endswith("\n") else "\n") + proposal.content.strip() + "\n")
              if proposal.change_type == "add_memory" else proposal.content)
     if before == after:
-        raise ValueError("Thay ??i r?ng")
+        raise ValueError("Empty change")
     shutil.copytree(base_dir, out_dir)
     dest = out_dir / proposal.target_file
     dest.parent.mkdir(parents=True, exist_ok=True)

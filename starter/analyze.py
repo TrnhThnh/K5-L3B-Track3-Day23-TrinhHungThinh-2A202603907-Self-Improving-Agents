@@ -27,7 +27,7 @@ def load_dev_trace(path: str) -> list[dict]:
     from pathlib import Path
     rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
     if any(not isinstance(row, dict) or row.get("split") != "dev" for row in rows):
-        raise SplitError("Ch? ch?p nh?n trace dev")
+        raise SplitError("Only dev traces are accepted")
     return rows
 
 
@@ -44,11 +44,11 @@ def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Hàm học viên.
     """
     if min_size < 1:
-        raise ValueError("min_size ph?i d??ng")
+        raise ValueError("min_size must be positive")
     groups = {}
     for row in rows:
         if row.get("split") != "dev":
-            raise SplitError("Ch? ch?p nh?n dev")
+            raise SplitError("Only dev rows are accepted")
         if row["passed"] or not row.get("failed_tags"):
             continue
         key = row["family"] + ":" + row["failed_tags"][0]

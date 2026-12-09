@@ -37,13 +37,13 @@ def release(version: str, gate_report: Path, lock: Path, approve: bool) -> dict:
     registry = root / "versions"
     try:
         if approve is not True or version != "v1":
-            raise ReleaseBlocked("C?n duy?t t??ng minh phi?n b?n v1")
+            raise ReleaseBlocked("Explicit approval of v1 is required")
         locked = verify(root, lock)
         report = read_json(gate_report)
         if (report.get("decision") != "ACCEPT" or report.get("exit_code") != 0 or
             report.get("lock_hash") != file_hash(lock) or
             any(report.get(k) != locked[k] for k in ("cand_hash", "prereg_hash"))):
-            raise ReleaseBlocked("Gate kh?ng kh?p kh?a")
+            raise ReleaseBlocked("Gate does not match the lock")
         with tempfile.TemporaryDirectory(dir=registry) as temp:
             staged = Path(temp) / "v1"
             shutil.copytree(root / "candidates" / locked["candidate"], staged)
@@ -52,12 +52,12 @@ def release(version: str, gate_report: Path, lock: Path, approve: bool) -> dict:
             write_json(staged / "state.json", state)
             result = smoke(staged, root)
             if result != {"passed": 3, "total": 3}:
-                raise ReleaseBlocked("Smoke ch?a ??t 3/3")
+                raise ReleaseBlocked("Smoke must pass 3/3")
             hashed = tree_hash(staged)
             dest = registry / version
             if dest.exists():
                 if tree_hash(dest) != hashed:
-                    raise ReleaseBlocked("Snapshot ?? t?n t?i v?i n?i dung kh?c")
+                    raise ReleaseBlocked("Existing snapshot has different content")
             else:
                 shutil.copytree(staged, dest)
             write_json(registry / "v1.sha256.json", {"snapshot_hash": hashed})
@@ -86,7 +86,7 @@ def rollback(to: str, registry_dir: Path) -> dict:
     path, state = snapshot(registry_dir, to)
     result = smoke(path)
     if result != {"passed": 3, "total": 3}:
-        raise ReleaseBlocked("Smoke ch?a ??t 3/3")
+        raise ReleaseBlocked("Smoke must pass 3/3")
     active = registry_dir / "ACTIVE"
     if not active.exists() or active.read_text(encoding="utf-8").strip() != to:
         atomic_text(active, to + "\n")

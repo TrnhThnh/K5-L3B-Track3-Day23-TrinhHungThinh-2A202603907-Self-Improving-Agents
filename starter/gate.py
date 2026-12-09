@@ -35,7 +35,7 @@ def check_integrity(base: list[dict], cand: list[dict], lock: dict) -> None:
         for rows, version, config in ((base, "v0", "base_hash"), (cand, "v1", "cand_hash")):
             ids = [row["task_id"] for row in rows]
             if len(ids) != len(set(ids)) or set(ids) != set(tasks) or not ids:
-                raise ValueError("T?p t?c v? kh?ng kh?p")
+                raise ValueError("Task sets do not match the lock")
             orders = {tid: 2*i + (int(version == "v1") if i % 2 == 0 else int(version == "v0"))
                       for i, tid in enumerate(sorted(tasks))}
             for row in rows:
@@ -46,13 +46,13 @@ def check_integrity(base: list[dict], cand: list[dict], lock: dict) -> None:
                             "pair_order": orders[row["task_id"]]}
                 expected.update({key: lock[key] for key in ("evaluator_hash", "budget_hash", "lock_hash")})
                 if any(row[key] != value for key, value in expected.items()):
-                    raise ValueError("Metadata ho?c hash kh?ng kh?p kh?a")
+                    raise ValueError("Metadata or hashes do not match the lock")
                 calls = row["usage"].get("call_ids")
                 if not isinstance(calls, list) or not 1 <= len(calls) <= 3 or any(not isinstance(x, str) or not x for x in calls) or len(set(calls)) != len(calls):
-                    raise ValueError("call_ids kh?ng h?p l?")
+                    raise ValueError("Invalid call_ids")
                 settings.add(tuple(row[key] for key in ("mode", "model", "seed", "run_id")))
         if len(settings) != 1:
-            raise ValueError("?i?u ki?n ch?y kh?ng ??ng nh?t")
+            raise ValueError("Run settings differ")
     except (ValueError, TypeError, KeyError) as exc:
         raise EvidenceError(str(exc)) from exc
 
@@ -90,7 +90,7 @@ def mcnemar_exact(b: int, c: int) -> float:
     """
     import math
     if any(type(x) is not int or x < 0 for x in (b, c)):
-        raise ValueError("b,c ph?i nguy?n kh?ng ?m")
+        raise ValueError("b and c must be nonnegative integers")
     m = b + c
     return min(1.0, 2 * sum(math.comb(m, i) for i in range(min(b, c)+1)) / 2**m)
 
