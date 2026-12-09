@@ -1,5 +1,7 @@
 # Báo cáo quyết định
 
+Rà soát bổ sung: đã chặn snapshot gốc là symlink, tuân theo danh sách mutable truyền vào, phát hiện JSON kết quả val mã hóa base64 và kiểm kiểu run_id/pair_order. Bốn kiểm tra hồi quy bổ sung đều qua; 31 test checkpoint vẫn qua. Full suite chạy lại đạt 72/74: chỉ còn test_tasks_hash và test_full_loop_mock, cùng nguyên nhân preflight. Đã sinh dữ liệu trong thư mục tạm để đối chiếu: 356 tệp khác byte LF/CRLF nhưng nội dung sau chuẩn hóa và metadata tác vụ đều giống nhau. Không sửa index, dữ liệu hay công cụ frozen để che lỗi. Cách tái kiểm: dùng Linux Python 3.12 với requirements.lock, chạy `python run.py preflight`, `python -m pytest -q`, `python evaluate.py`, `python run.py submit-check`. Máy hiện tại chưa có runtime Linux tương thích và kết nối tải runtime không hoạt động. Ứng viên, PREREG và trace val giữ nguyên sau khóa.
+
 Kiểm chứng cuối: bộ tự chấm công khai đạt 85/85 điểm D, `rule_violations=[]`; 31 test checkpoint đều qua. Replay trong bản sao riêng khớp 80/80 kết quả val (passed, critical, failed_tags), dùng 0 token, không ghi đè bằng chứng core. `submit-check` báo SẴN SÀNG NỘP. Đây không phải điểm chính thức: 15 điểm J và ca chấm ẩn do giảng viên quyết định. Trên Windows, full suite ban đầu qua 72/74; lỗi checksum tái sinh và E2E liên quan môi trường chưa được giải quyết bằng Linux vì WSL chỉ có Python 3.14 và tải Python tương thích bị lỗi mạng. Giữ nguyên công cụ frozen và ghi nhận giới hạn này, không khai preflight đạt.
 
 ## Điều kiện đo
