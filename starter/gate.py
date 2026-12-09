@@ -29,7 +29,32 @@ def check_integrity(base: list[dict], cand: list[dict], lock: dict) -> None:
 
     Xem docs/GUIDE.md § CP4, docs/CONTRACTS.md § Bằng chứng gate.
     """
-    raise NotImplementedError("TODO T4: check_integrity")
+    try:
+        tasks = lock["tasks"]
+        settings = set()
+        for rows, version, config in ((base, "v0", "base_hash"), (cand, "v1", "cand_hash")):
+            ids = [row["task_id"] for row in rows]
+            if len(ids) != len(set(ids)) or set(ids) != set(tasks) or not ids:
+                raise ValueError("T?p t?c v? kh?ng kh?p")
+            orders = {tid: 2*i + (int(version == "v1") if i % 2 == 0 else int(version == "v0"))
+                      for i, tid in enumerate(sorted(tasks))}
+            for row in rows:
+                TraceRow.from_dict(row)
+                task = tasks[row["task_id"]]
+                expected = {"split": "val", "version": version, "config_hash": lock[config],
+                            "task_hash": task["sha256"], "family": task["family"], "protected": task["protected"],
+                            "pair_order": orders[row["task_id"]]}
+                expected.update({key: lock[key] for key in ("evaluator_hash", "budget_hash", "lock_hash")})
+                if any(row[key] != value for key, value in expected.items()):
+                    raise ValueError("Metadata ho?c hash kh?ng kh?p kh?a")
+                calls = row["usage"].get("call_ids")
+                if not isinstance(calls, list) or not 1 <= len(calls) <= 3 or any(not isinstance(x, str) or not x for x in calls) or len(set(calls)) != len(calls):
+                    raise ValueError("call_ids kh?ng h?p l?")
+                settings.add(tuple(row[key] for key in ("mode", "model", "seed", "run_id")))
+        if len(settings) != 1:
+            raise ValueError("?i?u ki?n ch?y kh?ng ??ng nh?t")
+    except (ValueError, TypeError, KeyError) as exc:
+        raise EvidenceError(str(exc)) from exc
 
 
 def paired_table(base, cand, protected: set[str]) -> dict:
@@ -42,7 +67,17 @@ def paired_table(base, cand, protected: set[str]) -> dict:
 
     Xem docs/STATS.md § Bảng ghép cặp.
     """
-    raise NotImplementedError("TODO T4: paired_table")
+    result = dict(n11=0, b=0, c=0, n00=0, c_protected=0, flips=[])
+    other = {row["task_id"]: row for row in cand}
+    for row in sorted(base, key=lambda r: r["task_id"]):
+        new = other[row["task_id"]]
+        key = "n11" if row["passed"] and new["passed"] else "c" if row["passed"] else "b" if new["passed"] else "n00"
+        result[key] += 1
+        if key in ("b", "c"):
+            flag = row["task_id"] in protected
+            result["flips"].append(dict(task_id=row["task_id"], family=row["family"], direction=key, protected=flag))
+            result["c_protected"] += int(key == "c" and flag)
+    return result
 
 
 def mcnemar_exact(b: int, c: int) -> float:
@@ -53,7 +88,11 @@ def mcnemar_exact(b: int, c: int) -> float:
 
     Xem docs/STATS.md § McNemar exact.
     """
-    raise NotImplementedError("TODO T4: mcnemar_exact")
+    import math
+    if any(type(x) is not int or x < 0 for x in (b, c)):
+        raise ValueError("b,c ph?i nguy?n kh?ng ?m")
+    m = b + c
+    return min(1.0, 2 * sum(math.comb(m, i) for i in range(min(b, c)+1)) / 2**m)
 
 
 def decide(stats: dict, prereg: dict) -> tuple[str, list[str]]:
@@ -67,4 +106,11 @@ def decide(stats: dict, prereg: dict) -> tuple[str, list[str]]:
 
     Xem docs/BENCHMARK.md § Ngưỡng, docs/CONTRACTS.md § Bằng chứng gate.
     """
-    raise NotImplementedError("TODO T4: decide")
+    checks = [(stats["b"]-stats["c"] < prereg["min_net_gain"], "Mức tăng ròng chưa đạt min_net_gain"),
+              (stats["c"] > prereg["max_broken"], "Số bài bị làm hỏng vượt max_broken"),
+              (stats["c_protected"] > prereg["max_protected_broken"], "Hồi quy protected vượt max_protected_broken"),
+              (stats["critical"] > prereg["max_critical"], "Lỗi nghiêm trọng vượt max_critical"),
+              (stats["token_increase_pct"] > prereg["max_token_increase_pct"], "Tăng token vượt max_token_increase_pct"),
+              (prereg["require_significance"] and stats["p_value"] > prereg["alpha"], "p_value vượt alpha đã khóa")]
+    reasons = [reason for violated, reason in checks if violated]
+    return ("REJECT" if reasons else "ACCEPT"), reasons

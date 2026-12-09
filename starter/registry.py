@@ -29,7 +29,42 @@ def release(version: str, gate_report: Path, lock: Path, approve: bool) -> dict:
 
     Xem docs/GUIDE.md § CP5, docs/CONTRACTS.md § Registry.
     """
-    raise NotImplementedError("TODO T5: release")
+    import shutil
+    import tempfile
+    from harness.contracts import read_json, write_json, file_hash, tree_hash, atomic_text
+    from tools.lock import verify
+    root = lock.parent.parent
+    registry = root / "versions"
+    try:
+        if approve is not True or version != "v1":
+            raise ReleaseBlocked("C?n duy?t t??ng minh phi?n b?n v1")
+        locked = verify(root, lock)
+        report = read_json(gate_report)
+        if (report.get("decision") != "ACCEPT" or report.get("exit_code") != 0 or
+            report.get("lock_hash") != file_hash(lock) or
+            any(report.get(k) != locked[k] for k in ("cand_hash", "prereg_hash"))):
+            raise ReleaseBlocked("Gate kh?ng kh?p kh?a")
+        with tempfile.TemporaryDirectory(dir=registry) as temp:
+            staged = Path(temp) / "v1"
+            shutil.copytree(root / "candidates" / locked["candidate"], staged)
+            state = read_json(staged / "state.json")
+            state["memory_sha256"] = file_hash(staged / "memory.jsonl")
+            write_json(staged / "state.json", state)
+            result = smoke(staged, root)
+            if result != {"passed": 3, "total": 3}:
+                raise ReleaseBlocked("Smoke ch?a ??t 3/3")
+            hashed = tree_hash(staged)
+            dest = registry / version
+            if dest.exists():
+                if tree_hash(dest) != hashed:
+                    raise ReleaseBlocked("Snapshot ?? t?n t?i v?i n?i dung kh?c")
+            else:
+                shutil.copytree(staged, dest)
+            write_json(registry / "v1.sha256.json", {"snapshot_hash": hashed})
+            atomic_text(registry / "ACTIVE", "v1\n")
+        return dict(active="v1", smoke=smoke_label(result), snapshot_hash=hashed)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ReleaseBlocked(str(exc)) from exc
 
 
 def rollback(to: str, registry_dir: Path) -> dict:
@@ -46,4 +81,14 @@ def rollback(to: str, registry_dir: Path) -> dict:
 
     Xem docs/GUIDE.md § CP5, docs/CONTRACTS.md § Registry.
     """
-    raise NotImplementedError("TODO T5: rollback")
+    from harness.registry_ops import snapshot
+    from harness.contracts import atomic_text, file_hash
+    path, state = snapshot(registry_dir, to)
+    result = smoke(path)
+    if result != {"passed": 3, "total": 3}:
+        raise ReleaseBlocked("Smoke ch?a ??t 3/3")
+    active = registry_dir / "ACTIVE"
+    if not active.exists() or active.read_text(encoding="utf-8").strip() != to:
+        atomic_text(active, to + "\n")
+    return dict(active=to, smoke=smoke_label(result), state_restored=True,
+                state_sha256=file_hash(path / "state.json"), memory_sha256=state["memory_sha256"])
